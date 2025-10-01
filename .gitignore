@@ -1,0 +1,75 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+.venv
+pip-log.txt
+pip-delete-this-directory.txt
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Jupyter Notebooks
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Claude files
+*.claude
+claude.md
+
+# Results (keep the directories but not the files)
+results/plots/*.png
+results/plots/*.jpg
+results/benchmarks/*.txt
+results/benchmarks/*.csv
+!results/plots/.gitkeep
+!results/benchmarks/.gitkeep
+
+# C++
+cpp/build/
+cpp/bin/
+*.o
+*.a
+*.so
+*.exe
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+
+# Rust
+rust/target/
+rust/Cargo.lock
+**/*.rs.bk
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Logs
+*.log
+
+# Markdown
+COMPLETION_CHECKLIST.md
+PROJECT_SUMMARY.md
