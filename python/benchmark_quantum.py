@@ -180,6 +180,50 @@ def benchmark_devices(n_qubits: int = 4, n_layers: int = 3,
     return results
 
 
+def test_functionality(device_name: str = 'default.qubit'):
+    """
+    Test quantum circuit functionality with a simple 2-qubit circuit.
+
+    Args:
+        device_name: PennyLane device name
+
+    Returns:
+        Dictionary with expectation values
+    """
+    print("\nFunctionality Test:")
+    print("-" * 60)
+    print("2-qubit circuit test:")
+
+    # Create a simple 2-qubit device
+    dev = qml.device(device_name, wires=2)
+
+    # Circuit that measures Pauli-Z on qubit 0
+    @qml.qnode(dev)
+    def circuit_z0():
+        qml.RY(np.pi / 4, wires=0)
+        qml.RY(np.pi / 4, wires=1)
+        return qml.expval(qml.PauliZ(0))
+
+    # Circuit that measures Pauli-Z on qubit 1
+    @qml.qnode(dev)
+    def circuit_z1():
+        qml.RY(np.pi / 4, wires=0)
+        qml.RY(np.pi / 4, wires=1)
+        return qml.expval(qml.PauliZ(1))
+
+    # Execute circuits
+    exp_z0 = circuit_z0()
+    exp_z1 = circuit_z1()
+
+    print(f"Pauli-Z expectation on qubit 0: {exp_z0:.6f}")
+    print(f"Pauli-Z expectation on qubit 1: {exp_z1:.6f}")
+
+    return {
+        'exp_z0': float(exp_z0),
+        'exp_z1': float(exp_z1)
+    }
+
+
 def print_comparison_table(results: Dict[str, Dict]):
     """
     Print a comparison table of benchmark results.

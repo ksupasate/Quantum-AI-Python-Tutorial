@@ -9,6 +9,9 @@ description = "High-performance quantum circuit simulator in Rust"
 num-complex = "0.4"
 rand = "0.8"
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [profile.release]
 opt-level = 3
 lto = true

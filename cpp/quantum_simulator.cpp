@@ -18,6 +18,9 @@
 #include <chrono>
 #include <random>
 #include <iomanip>
+#include <fstream>
+#include <unistd.h>
+#include <sys/resource.h>
 
 using namespace std;
 using namespace std::chrono;
@@ -27,6 +30,38 @@ using Complex = complex<double>;
 using StateVector = vector<Complex>;
 
 const double PI = 3.14159265358979323846;
+
+/**
+ * Get current RSS (Resident Set Size) memory usage in MB
+ */
+double getMemoryUsageMB() {
+#ifdef __APPLE__
+    // macOS implementation
+    struct rusage usage;
+    getrusage(RUSAGE_SELF, &usage);
+    return usage.ru_maxrss / 1024.0 / 1024.0;  // Convert bytes to MB on macOS
+#elif __linux__
+    // Linux implementation
+    ifstream stat_stream("/proc/self/stat", ios_base::in);
+    string pid, comm, state, ppid, pgrp, session, tty_nr;
+    string tpgid, flags, minflt, cminflt, majflt, cmajflt;
+    string utime, stime, cutime, cstime, priority, nice;
+    string O, itrealvalue, starttime;
+    unsigned long vsize;
+    long rss;
+
+    stat_stream >> pid >> comm >> state >> ppid >> pgrp >> session >> tty_nr
+                >> tpgid >> flags >> minflt >> cminflt >> majflt >> cmajflt
+                >> utime >> stime >> cutime >> cstime >> priority >> nice
+                >> O >> itrealvalue >> starttime >> vsize >> rss;
+    stat_stream.close();
+
+    long page_size_kb = sysconf(_SC_PAGE_SIZE) / 1024;
+    return rss * page_size_kb / 1024.0;  // Convert to MB
+#else
+    return 0.0;  // Unknown platform
+#endif
+}
 
 /**
  * Quantum Simulator Class
@@ -238,6 +273,9 @@ void runBenchmark(int n_qubits, int n_layers, int n_executions) {
     cout << "Executions: " << n_executions << endl;
     cout << string(60, '-') << endl;
 
+    // Get initial memory
+    double mem_before = getMemoryUsageMB();
+
     // Create simulator and circuit
     QuantumSimulator sim(n_qubits);
     QuantumCircuit circuit(n_qubits, n_layers);
@@ -256,6 +294,10 @@ void runBenchmark(int n_qubits, int n_layers, int n_executions) {
     auto end = high_resolution_clock::now();
     auto duration = duration_cast<microseconds>(end - start);
 
+    // Get final memory
+    double mem_after = getMemoryUsageMB();
+    double mem_used = mem_after - mem_before;
+
     // Calculate metrics
     double total_time = duration.count() / 1e6;  // Convert to seconds
     double avg_time = total_time / n_executions;
@@ -266,6 +308,7 @@ void runBenchmark(int n_qubits, int n_layers, int n_executions) {
     cout << "Average time per execution: " << avg_time << "s" << endl;
     cout << setprecision(2);
     cout << "Executions per second: " << exec_per_sec << endl;
+    cout << "Memory used: " << max(mem_used, 0.0) << " MB" << endl;
     cout << string(60, '=') << endl;
 }
 

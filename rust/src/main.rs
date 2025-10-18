@@ -16,6 +16,35 @@ use rand::Rng;
 use std::f64::consts::PI;
 use std::time::Instant;
 
+#[cfg(unix)]
+use libc::{getrusage, rusage, RUSAGE_SELF};
+
+/// Get current RSS (Resident Set Size) memory usage in MB
+#[cfg(target_os = "macos")]
+fn get_memory_usage_mb() -> f64 {
+    unsafe {
+        let mut usage = std::mem::zeroed::<rusage>();
+        getrusage(RUSAGE_SELF, &mut usage);
+        // On macOS, ru_maxrss is in bytes
+        usage.ru_maxrss as f64 / 1024.0 / 1024.0
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn get_memory_usage_mb() -> f64 {
+    unsafe {
+        let mut usage = std::mem::zeroed::<rusage>();
+        getrusage(RUSAGE_SELF, &mut usage);
+        // On Linux, ru_maxrss is in KB
+        usage.ru_maxrss as f64 / 1024.0
+    }
+}
+
+#[cfg(not(unix))]
+fn get_memory_usage_mb() -> f64 {
+    0.0 // Unknown platform
+}
+
 /// Quantum Simulator using state vector representation
 pub struct QuantumSimulator {
     n_qubits: usize,
@@ -231,6 +260,9 @@ fn run_benchmark(n_qubits: usize, n_layers: usize, n_executions: usize) {
     println!("Executions: {}", n_executions);
     println!("{}", "-".repeat(60));
 
+    // Get initial memory
+    let mem_before = get_memory_usage_mb();
+
     // Create simulator and circuit
     let mut sim = QuantumSimulator::new(n_qubits);
     let circuit = QuantumCircuit::new(n_qubits, n_layers);
@@ -247,6 +279,10 @@ fn run_benchmark(n_qubits: usize, n_layers: usize, n_executions: usize) {
 
     let duration = start.elapsed();
 
+    // Get final memory
+    let mem_after = get_memory_usage_mb();
+    let mem_used = mem_after - mem_before;
+
     // Calculate metrics
     let total_time = duration.as_secs_f64();
     let avg_time = total_time / n_executions as f64;
@@ -255,6 +291,7 @@ fn run_benchmark(n_qubits: usize, n_layers: usize, n_executions: usize) {
     println!("Total time: {:.6}s", total_time);
     println!("Average time per execution: {:.6}s", avg_time);
     println!("Executions per second: {:.2}", exec_per_sec);
+    println!("Memory used: {:.2} MB", mem_used.max(0.0));
     println!("{}", "=".repeat(60));
 }
 
